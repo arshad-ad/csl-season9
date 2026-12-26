@@ -351,9 +351,8 @@
   }
 
   function renderMatches(rawMatches, { highlightChanges }) {
-    const ordered = rawMatches
-      .map((match, index) => ({ match, index }))
-      .sort((a, b) => compareMatches(a, b));
+    const ordered = interleaveAndNumberMatches(rawMatches)
+      .map((match, index) => ({ match, index }));
 
     const filtered = ordered.filter(({ match }) => matchesActiveFilter(match));
 
@@ -430,9 +429,8 @@
       return;
     }
 
-    const ordered = rawMatches
-      .map((match, index) => ({ match, index }))
-      .sort((a, b) => compareMatches(a, b));
+    const ordered = interleaveAndNumberMatches(rawMatches)
+      .map((match, index) => ({ match, index }));
 
     if (!ordered.length) {
       els.heroCard.hidden = true;
@@ -1084,6 +1082,45 @@
     wrap.appendChild(table);
     card.append(header, wrap);
     return card;
+  }
+
+  function interleaveAndNumberMatches(rawMatches) {
+    const sorted = rawMatches
+      .map((match, index) => ({ match, index }))
+      .sort((a, b) => compareMatches(a, b))
+      .map(({ match }) => match);
+
+    const groupA = [];
+    const groupB = [];
+    const others = [];
+
+    sorted.forEach((match) => {
+      const group = getMatchGroup(match);
+      if (group === 'group-a') {
+        groupA.push(match);
+      } else if (group === 'group-b') {
+        groupB.push(match);
+      } else {
+        others.push(match);
+      }
+    });
+
+    const interleaved = [];
+    const maxPairs = Math.max(groupA.length, groupB.length);
+    for (let i = 0; i < maxPairs; i++) {
+      if (i < groupA.length) {
+        interleaved.push(groupA[i]);
+      }
+      if (i < groupB.length) {
+        interleaved.push(groupB[i]);
+      }
+    }
+    interleaved.push(...others);
+
+    return interleaved.map((match, index) => ({
+      ...match,
+      no: index + 1
+    }));
   }
 
   function compareMatches(a, b) {
